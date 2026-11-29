@@ -189,6 +189,7 @@ def train_run(
     step_factor: int = 1,
     save_to: Path | None = None,
     micro_batch: int | None = None,
+    snapshots: tuple[int, ...] = (),
 ) -> runlog.RunRecord:
     """Trains one model on one subset and scores the best checkpoint.
 
@@ -211,6 +212,8 @@ def train_run(
           this many images and their gradients are summed before the step,
           to save memory. The update is the same as for the whole batch.
           Evaluation then runs in batches of 8 x micro_batch.
+        snapshots: Steps after which the current weights are also saved,
+          next to save_to as <stem>_step<n>.pt. Needs save_to.
 
     Returns:
         The run's log record.
@@ -222,6 +225,8 @@ def train_run(
     treatment, seed, lr = job.treatment, job.seed, job.lr
     if treatment not in PRETRAINED | {"none", "aug", "lejepa"}:
         raise ValueError(f"unknown treatment: {treatment=}")
+    if snapshots and save_to is None:
+        raise ValueError("snapshots need save_to")
     subset = subsets.draw_subset(data.pool_y.cpu().numpy(), job.size, seed)
     index = torch.from_numpy(subset.indices).to(device)
     if treatment == "none":
@@ -280,6 +285,13 @@ def train_run(
         optimiser.zero_grad(set_to_none=True)
         loss = backward(model, xb, yb, micro_batch, bf16)
         optimiser.step()
+        if step + 1 in snapshots:
+            assert save_to is not None
+            save_to.parent.mkdir(parents=True, exist_ok=True)
+            torch.save(
+                model.state_dict(),
+                save_to.with_name(f"{save_to.stem}_step{step + 1}.pt"),
+            )
         if (step + 1) % eval_every == 0 or step + 1 == total:
             if not math.isfinite(loss.item()):
                 raise FloatingPointError(f"loss diverged at step {step}: {loss.item()}")

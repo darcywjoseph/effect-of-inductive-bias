@@ -85,3 +85,24 @@ def test_pixel_tokens_are_blind_to_a_fixed_pixel_permutation() -> None:
 def test_bad_patch_variants_are_rejected(name: str) -> None:
     with pytest.raises(ValueError):
         registry.build(name)
+
+
+def test_gpsa_starts_local_and_its_fused_path_matches_the_explicit_one() -> None:
+    model = registry.build("vit_patch1+gpsa").eval()
+    gpsa = model.get_submodule("blocks.0.attn")
+    assert isinstance(gpsa, vit.GPSA)
+    assert not isinstance(model.get_submodule("blocks.11.attn"), vit.GPSA)
+    pos = gpsa.positional()
+    torch.testing.assert_close(pos.sum(-1), torch.ones(3, 1025))
+    # The sharpest head puts most of a pixel's positional attention on its
+    # 3x3 neighbourhood.
+    centre = 1 + 16 * 32 + 16
+    near = [centre + 32 * dr + dc for dr in (-1, 0, 1) for dc in (-1, 0, 1)]
+    assert pos[0, centre, near].sum() > 0.9
+    x = torch.randn(2, 3, 32, 32)
+    with torch.no_grad():
+        fused = model(x)
+        for module in model.modules():
+            if isinstance(module, vit.GPSA):
+                module.explicit = True
+        torch.testing.assert_close(model(x), fused, atol=1e-4, rtol=1e-4)

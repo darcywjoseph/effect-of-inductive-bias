@@ -34,6 +34,13 @@ def main() -> None:
         help="Another dataset's config whose full-size tuned lr and weight "
         "decay are used for every size (default: this config, nearest anchor).",
     )
+    parser.add_argument(
+        "--snapshots",
+        type=int,
+        nargs="*",
+        default=[],
+        help="Steps after which the weights are also saved, to follow training.",
+    )
     args = parser.parse_args()
     config = config_lib.load_config(args.config)
     tuned_on = config_lib.load_config(args.settings_from or args.config)
@@ -66,6 +73,7 @@ def main() -> None:
                 args.stage,
                 device,
                 save_to=checkpoints / f"{model}_{size.rstrip('%')}pc_s{SEED}.pt",
+                snapshots=tuple(args.snapshots),
             )
             print(record, flush=True)
             runlog.append_run(log, record)

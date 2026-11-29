@@ -82,3 +82,21 @@ def test_train_run_rejects_an_unknown_treatment(tmp_path: Path) -> None:
     job = train.Job("mlp", "mixup", "50%", 0, 1e-3, 0.05)
     with pytest.raises(ValueError, match="unknown treatment"):
         train.train_run(config, _tiny_data(), job, "smoke", torch.device("cpu"))
+
+
+def test_train_run_saves_snapshots(tmp_path: Path) -> None:
+    config = {**IMAGES, "results_dir": str(tmp_path), "workers": 0}
+    job = train.Job("mlp", "none", "50%", 0, 1e-3, 0.05)
+    save_to = tmp_path / "ck" / "mlp_s0.pt"
+    train.train_run(
+        config,
+        _tiny_data(),
+        job,
+        "smoke",
+        torch.device("cpu"),
+        max_steps=3,
+        save_to=save_to,
+        snapshots=(1, 3),
+    )
+    names = sorted(p.name for p in save_to.parent.iterdir())
+    assert names == ["mlp_s0.pt", "mlp_s0_step1.pt", "mlp_s0_step3.pt"]
