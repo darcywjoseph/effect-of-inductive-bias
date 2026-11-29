@@ -1,0 +1,4 @@
+dataset,model,treatment,size,n_labelled,seed,lr,weight_decay,steps,best_val,test,metric,n_params,gpu,wall_seconds,stage,precision
+imagenet32,vit_patch1,aug,all,1271167,0,0.0003,0.1,100000,0.21089999377727509,0.19832000136375427,top1,5729512,NVIDIA GeForce RTX 4090,14812.903059347998,in32,bf16
+imagenet32,vit_patch1,aug,128pc,128000,0,0.0003,0.1,100000,0.1022999957203865,0.091279998421669,top1,5729512,NVIDIA GeForce RTX 4090,15345.824476624024,in32,bf16
+imagenet32,vit_patch1,aug,45pc,45000,0,0.0003,0.1,100000,0.05639999732375145,0.05350000038743019,top1,5729512,NVIDIA GeForce RTX 4090,16651.497470138012,in32,bf16
